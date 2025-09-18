@@ -19,7 +19,7 @@ const Contacto = () => {
       setEnviado(true);
       setForm({ nombre: "", email: "", mensaje: "" });
     } catch {
-      // Manejar error si el envío falla
+      
       alert("Hubo un error al enviar el mensaje. Intenta nuevamente.");
     }
   };

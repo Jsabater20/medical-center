@@ -1,5 +1,3 @@
-// Valida los datos mínimos para crear un usuario
-// Retorna un objeto { valid: boolean, error: string|null }
 
 function validateUser(user) {
   if (!user) return { valid: false, error: "No se recibió usuario" };

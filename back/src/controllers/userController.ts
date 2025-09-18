@@ -57,9 +57,11 @@ export const crearUsuario = async (req: Request, res: Response) => {
     if (!name || !email || !birthdate || !nDni || !username || !password) {
       return res.status(400).json({ error: "Faltan datos obligatorios" });
     }
-    // Validar usuario único
-    const exists = await userRepository.findOne({ where: { email } });
-    if (exists) return res.status(400).json({ error: "El email ya está registrado" });
+  // Validar usuario único por email y username
+  const existsEmail = await userRepository.findOne({ where: { email } });
+  if (existsEmail) return res.status(400).json({ error: "El email ya está registrado" });
+  const existsUsername = await credentialRepository.findOne({ where: { username } });
+  if (existsUsername) return res.status(400).json({ error: "El nombre de usuario ya está registrado" });
     // Crear credencial
     const cred = credentialRepository.create({ username, password });
     await credentialRepository.save(cred);

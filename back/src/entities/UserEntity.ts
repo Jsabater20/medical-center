@@ -42,6 +42,7 @@ export class User {
   @Column({ nullable: true })
   confirmationToken?: string;
 
+
   @Column({ default: false })
   isConfirmed!: boolean;
 }

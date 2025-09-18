@@ -12,14 +12,14 @@ import Navbar from "./components/Navbar";
 
 
 function App() {
-  // Estado de usuario logueado persistente
+  
   const [user, setUser] = useState(() => {
     const stored = localStorage.getItem("user");
     return stored ? JSON.parse(stored) : null;
   });
   const isLoggedIn = !!user;
 
-  // Actualiza localStorage cuando cambia el usuario
+  
   React.useEffect(() => {
     if (user) {
       localStorage.setItem("user", JSON.stringify(user));
@@ -30,7 +30,7 @@ function App() {
 
   return (
     <>
-      {/* Solo mostrar Navbar si no está en /login */}
+      
       {window.location.pathname !== "/login" && <Navbar isLoggedIn={isLoggedIn} user={user} onLogout={() => {
         setUser(null);
         window.location.href = "/";

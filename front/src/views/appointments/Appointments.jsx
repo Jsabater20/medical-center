@@ -1,8 +1,8 @@
 import React from "react";
-import appointments from "../helper/myAppointments";
-import TurnCard from "../components/TurnCard";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
+import appointments from "../../helper/myAppointments";
+import TurnCard from "../../components/TurnCard";
+import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
 
 const Appointments = () => {
   return (

@@ -1,8 +1,13 @@
 
+
 import React from "react";
 import axios from "axios";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
+import DatePicker, { registerLocale } from "react-datepicker";
+import es from "date-fns/locale/es";
+import "react-datepicker/dist/react-datepicker.css";
+registerLocale("es", es);
 
 const especialidades = [
   "Cardiología",
@@ -22,7 +27,7 @@ for (let h = 8; h <= 16; h++) {
 
 const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
   const [form, setForm] = React.useState({
-    fecha: "",
+    fecha: null,
     hora: "",
     especialidad: especialidades[0]
   });
@@ -33,31 +38,42 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
 
   const handleChange = async (e) => {
     const { name, value } = e.target;
-    if (name === "fecha") {
-      const fecha = new Date(value);
-      const dia = fecha.getDay();
-      if (dia === 0 || dia === 6) {
-        setForm({ fecha: "", hora: "", especialidad: "" });
+    setForm({ ...form, [name]: value });
+    if (name === "especialidad" && form.fecha) {
+      try {
+        const res = await axios.get(`http://localhost:3001/api/appointments?date=${form.fecha.toISOString().split('T')[0]}&especialidad=${name === "especialidad" ? value : form.especialidad}`);
+        const ocupados = Array.isArray(res.data)
+          ? res.data.filter(t => t.date === form.fecha.toISOString().split('T')[0] && t.especialidad === (name === "especialidad" ? value : form.especialidad) && t.status !== 'cancelled').map(t => t.time)
+          : [];
+        setHorariosOcupados(ocupados);
+      } catch {
         setHorariosOcupados([]);
-        return;
-      } else {
-        setForm({ fecha: value, hora: "", especialidad: especialidades[0] });
       }
-    } else {
-      setForm({ ...form, [name]: value });
     }
-    if (name === "fecha" || name === "especialidad") {
-      if ((name === "fecha" ? value : form.fecha) && (name === "especialidad" ? value : form.especialidad)) {
-        try {
-          const res = await axios.get(`http://localhost:3001/api/appointments?date=${name === "fecha" ? value : form.fecha}&especialidad=${name === "especialidad" ? value : form.especialidad}`);
-          const ocupados = Array.isArray(res.data)
-            ? res.data.filter(t => t.date === (name === "fecha" ? value : form.fecha) && t.especialidad === (name === "especialidad" ? value : form.especialidad) && t.status !== 'cancelled').map(t => t.time)
-            : [];
-          setHorariosOcupados(ocupados);
-        } catch {
-          setHorariosOcupados([]);
-        }
-      } else {
+  };
+
+  const handleDateChange = async (date) => {
+    if (!date) {
+      setForm({ fecha: null, hora: "", especialidad: especialidades[0] });
+      setHorariosOcupados([]);
+      return;
+    }
+    const dia = date.getDay();
+    if (dia === 0 || dia === 6) {
+      setError("No se pueden solicitar turnos los sábados ni domingos.");
+      setForm({ fecha: null, hora: "", especialidad: especialidades[0] });
+      setHorariosOcupados([]);
+      return;
+    } else {
+      setError("");
+      setForm({ fecha: date, hora: "", especialidad: especialidades[0] });
+      try {
+        const res = await axios.get(`http://localhost:3001/api/appointments?date=${date.toISOString().split('T')[0]}&especialidad=${form.especialidad}`);
+        const ocupados = Array.isArray(res.data)
+          ? res.data.filter(t => t.date === date.toISOString().split('T')[0] && t.especialidad === form.especialidad && t.status !== 'cancelled').map(t => t.time)
+          : [];
+        setHorariosOcupados(ocupados);
+      } catch {
         setHorariosOcupados([]);
       }
     }
@@ -85,7 +101,7 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
         setError(data.error || "Error creando turno");
         setLoading(false);
       } else {
-        // Refrescar todos los turnos desde el backend
+        // Refrescar la lista de turnos, pero no mostrar error si falla
         try {
           const resAll = await axios.get("http://localhost:3001/api/appointments");
           const adaptados = Array.isArray(resAll.data) ? resAll.data.map(ap => ({
@@ -101,7 +117,7 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
           })) : [];
           setTurnos(adaptados);
         } catch {
-          setError("Turno creado pero no se pudo refrescar la lista");
+          // No mostrar mensaje si no se pudo refrescar la lista
         }
         if (data.status === "cancelled") {
           setSuccess("El turno solicitado para sábado fue cancelado automáticamente. Por favor, elige otro día hábil.");
@@ -132,18 +148,22 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
         {isLoggedIn ? (
           <form onSubmit={handleSubmit} style={{ background: '#fff', padding: '2rem 2.5rem', borderRadius: '14px', boxShadow: '0 2px 16px rgba(32,80,128,0.07)', minWidth: 320, maxWidth: 420, width: '100%' }}>
             <div style={{ fontSize: '0.9em', marginBottom: 10, color: '#205080' }}>Paciente: {user?.name || '—'}</div>
-            <input
-              name="fecha"
-              type="date"
-              value={form.fecha}
-              onChange={handleChange}
-              required
-              style={{ width: '100%', padding: '0.7em', borderRadius: 6, border: '1px solid #b3d1f7', fontSize: '1em', marginBottom: 8 }}
-              min={(() => {
-                const hoy = new Date();
-                return hoy.toISOString().split('T')[0];
-              })()}
-            />
+            <div style={{ width: '100%', marginBottom: 8 }}>
+              <DatePicker
+                selected={form.fecha}
+                onChange={handleDateChange}
+                dateFormat="yyyy-MM-dd"
+                minDate={new Date()}
+                filterDate={date => date.getDay() !== 0 && date.getDay() !== 6}
+                placeholderText="Selecciona un día hábil (lunes a viernes)"
+                required
+                locale="es"
+                className="input-turno"
+                popperPlacement="bottom"
+                wrapperClassName="input-turno"
+                style={{ width: '100%', padding: '0.7em', borderRadius: 6, border: '1px solid #b3d1f7', fontSize: '1em', marginBottom: 8 }}
+              />
+            </div>
             {form.fecha === "" && (
               <div style={{ color: 'red', marginBottom: 8, fontWeight: 500 }}>
                 Selecciona un día hábil (lunes a viernes).
@@ -154,10 +174,11 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
               value={form.hora}
               onChange={handleChange}
               required
-              disabled={form.fecha === '' || esFinDeSemana(form.fecha)}
+              disabled={!form.fecha || esFinDeSemana(form.fecha)}
+              className="input-turno"
               style={{ width: '100%', padding: '0.7em', borderRadius: 6, border: '1px solid #b3d1f7', fontSize: '1em', marginBottom: 8 }}
             >
-              {form.fecha === '' || esFinDeSemana(form.fecha)
+              {(!form.fecha || esFinDeSemana(form.fecha))
                 ? <option value="">Selecciona primero un día hábil</option>
                 : <>
                     <option value="">Selecciona un horario</option>
@@ -174,10 +195,11 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
               value={form.especialidad}
               onChange={handleChange}
               required
-              disabled={form.fecha === '' || esFinDeSemana(form.fecha)}
+              disabled={!form.fecha || esFinDeSemana(form.fecha)}
+              className="input-turno"
               style={{ width: '100%', padding: '0.7em', borderRadius: 6, border: '1px solid #b3d1f7', fontSize: '1em', marginBottom: 8 }}
             >
-              {form.fecha === '' || esFinDeSemana(form.fecha)
+              {(!form.fecha || esFinDeSemana(form.fecha))
                 ? <option value="">Selecciona primero un día hábil</option>
                 : especialidades.map(e => (
                     <option key={e} value={e}>{e}</option>
@@ -215,8 +237,9 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
         )}
       </main>
       <Footer />
+
     </>
   );
-};
+}
 
 export default ScheduleTurn;

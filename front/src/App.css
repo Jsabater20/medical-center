@@ -1,3 +1,14 @@
+/* Unificar tamaño de DatePicker y selects */
+.input-turno,
+.input-turno input {
+  width: 100%;
+  padding: 0.7em;
+  border-radius: 6px;
+  border: 1px solid #b3d1f7;
+  font-size: 1em;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+}
 /* Logo styles */
 
 

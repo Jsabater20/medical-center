@@ -46,11 +46,11 @@ const TurnsList = ({ isLoggedIn, user }) => {
 
   return (
     <>
-  {/* Navbar eliminada, ya se muestra desde App.jsx */}
+  
       <main style={{ background: '#fff', borderRadius: 18, boxShadow: '0 2px 16px rgba(32,80,128,0.07)', padding: '3.5rem 3vw 3rem 3vw', margin: '0 auto 2.5rem auto', maxWidth: 900, fontSize: '1.35rem', minHeight: '60vh' }}>
         <h2 style={{ color: '#205080', marginBottom: '2rem', textAlign: 'center' }}>Mis Turnos</h2>
         <div style={{ background: '#f7faff', color: '#205080', borderRadius: 10, boxShadow: '0 1px 8px rgba(32,80,128,0.07)', padding: '0.8rem 1.2rem', margin: '0 auto 1.2rem auto', maxWidth: 480, textAlign: 'center', fontSize: '1.05em', fontWeight: 500 }}>
-          Recordá que podés cancelar tu turno hasta 4 horas antes del horario asignado.
+          Recordá que podés cancelar tu turno hasta 24 horas antes del horario asignado.
         </div>
         {!isLoggedIn || !user?.id ? (
           <div style={{ background: '#fff', padding: '2rem', borderRadius: 12, boxShadow: '0 2px 16px rgba(32,80,128,0.07)', margin: '2rem auto', maxWidth: 420, textAlign: 'center' }}>

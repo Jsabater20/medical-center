@@ -21,6 +21,14 @@ export const cancelarTurno = async (req: Request, res: Response) => {
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
     const turno = await appointmentRepository.findOne({ where: { id } });
     if (!turno) return res.status(404).json({ error: "Turno no encontrado" });
+    // Validar que se puede cancelar solo si faltan más de 24hs
+    const ahora = new Date();
+    const fechaTurno = new Date(turno.date + 'T' + (turno.time || '00:00'));
+    const diffMs = fechaTurno.getTime() - ahora.getTime();
+    const diffHoras = diffMs / (1000 * 60 * 60);
+    if (diffHoras < 24) {
+      return res.status(400).json({ error: "Solo se puede cancelar el turno hasta 24hs antes." });
+    }
     turno.status = "cancelled";
     await appointmentRepository.save(turno);
     res.status(200).json({ mensaje: "Turno cancelado", turno });

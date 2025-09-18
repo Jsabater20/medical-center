@@ -11,7 +11,6 @@ const Register = () => {
     dni: "",
     email: "",
     celular: "",
-    emergencia: "",
     obraSocial: "",
     username: "",
     password: "",
@@ -27,7 +26,7 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // Validación con helper
+  
     const { valid, error: userError } = validateUser(form);
     if (!valid) {
       setError(userError);
@@ -39,7 +38,7 @@ const Register = () => {
     }
     setError("");
 
-    // Enviar datos al backend para crear el usuario
+    
     try {
       const res = await fetch("http://localhost:3001/api/users/register", {
         method: "POST",
