@@ -41,7 +41,7 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
     setForm({ ...form, [name]: value });
     if (name === "especialidad" && form.fecha) {
       try {
-        const res = await axios.get(`http://localhost:3001/api/appointments?date=${form.fecha.toISOString().split('T')[0]}&especialidad=${name === "especialidad" ? value : form.especialidad}`);
+        const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/appointments?date=${form.fecha.toISOString().split('T')[0]}&especialidad=${name === "especialidad" ? value : form.especialidad}`);
         const ocupados = Array.isArray(res.data)
           ? res.data.filter(t => t.date === form.fecha.toISOString().split('T')[0] && t.especialidad === (name === "especialidad" ? value : form.especialidad) && t.status !== 'cancelled').map(t => t.time)
           : [];
@@ -68,7 +68,7 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
       setError("");
       setForm({ fecha: date, hora: "", especialidad: especialidades[0] });
       try {
-        const res = await axios.get(`http://localhost:3001/api/appointments?date=${date.toISOString().split('T')[0]}&especialidad=${form.especialidad}`);
+        const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/appointments?date=${date.toISOString().split('T')[0]}&especialidad=${form.especialidad}`);
         const ocupados = Array.isArray(res.data)
           ? res.data.filter(t => t.date === date.toISOString().split('T')[0] && t.especialidad === form.especialidad && t.status !== 'cancelled').map(t => t.time)
           : [];
@@ -86,7 +86,7 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
       return;
     }
     try {
-      const res = await fetch("http://localhost:3001/api/appointments/schedule", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/appointments/schedule`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -103,7 +103,7 @@ const ScheduleTurn = ({ isLoggedIn, setTurnos, user }) => {
       } else {
         // Refrescar la lista de turnos, pero no mostrar error si falla
         try {
-          const resAll = await axios.get("http://localhost:3001/api/appointments");
+          const resAll = await axios.get(`${import.meta.env.VITE_API_URL}/api/appointments`);
           const adaptados = Array.isArray(resAll.data) ? resAll.data.map(ap => ({
             id: ap.id,
             fecha: ap.date,

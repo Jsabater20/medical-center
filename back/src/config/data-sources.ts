@@ -12,7 +12,7 @@ export const AppDataSource = new DataSource({
     password: DB_PASSWORD,
     database: DB_NAME,
     entities: [User, Credential, Appointment],
-    dropSchema: true, //pasar a false luego
+    dropSchema: false,
     synchronize: true,
     logging: false,
 })

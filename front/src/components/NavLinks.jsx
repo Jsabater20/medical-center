@@ -5,6 +5,7 @@ function NavLinks({ isLoggedIn, onLogout }) {
   return (
     <ul className="nav-links" style={{ alignItems: 'center', justifyContent: 'center', width: '100%' }}>
       <li><Link to="/">Inicio</Link></li>
+      <li><Link to="/especialidades">Especialidades</Link></li>
       {isLoggedIn && (
         <li className="dropdown" style={{ position: 'relative' }}>
           <span style={{ cursor: 'pointer', padding: '0.5em 1em', display: 'inline-block' }}>Turnos ▾</span>

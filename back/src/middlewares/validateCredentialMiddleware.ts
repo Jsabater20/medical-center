@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { credentialRepository } from "../repositories/indexRepository.js";
+import bcrypt from "bcrypt";
 
 export const validateCredentialMiddleware = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -7,12 +8,14 @@ export const validateCredentialMiddleware = async (req: Request, res: Response, 
     if (!username || !password) {
       return res.status(400).json({ error: "Faltan credenciales (username y password)" });
     }
-    // Si es login, validar que existan
-    const cred = await credentialRepository.findOne({ where: { username, password } });
+    const cred = await credentialRepository.findOne({ where: { username } });
     if (!cred) {
       return res.status(401).json({ error: "Credenciales incorrectas" });
     }
-    // Adjuntar credencial al request para uso posterior
+    const passwordMatch = await bcrypt.compare(password, cred.password);
+    if (!passwordMatch) {
+      return res.status(401).json({ error: "Credenciales incorrectas" });
+    }
     (req as any).credential = cred;
     next();
   } catch (error) {

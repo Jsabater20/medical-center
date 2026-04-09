@@ -8,6 +8,7 @@ import TurnsList from "./views/turnos/MisTurnos";
 import TurnDetail from "./views/turnos/TurnDetail";
 import ScheduleTurn from "./views/turnos/ScheduleTurn";
 import Contacto from "./views/contacto/Contacto";
+import Especialidades from "./views/especialidades/Especialidades";
 import Navbar from "./components/Navbar";
 
 
@@ -43,6 +44,7 @@ function App() {
         <Route path="/turns/:id" element={<TurnDetail />} />
         <Route path="/schedule" element={<ScheduleTurn isLoggedIn={isLoggedIn} user={user} />} />
         <Route path="/contacto" element={<Contacto />} />
+        <Route path="/especialidades" element={<Especialidades />} />
       </Routes>
     </>
   );

@@ -1,28 +1,22 @@
-// GET /users/confirm?token=...
-export const confirmarUsuario = async (req: Request, res: Response) => {
+import type { Request, Response } from "express";
+import { userRepository, credentialRepository } from "../repositories/indexRepository.js";
+import { sendConfirmationEmail } from "../services/emailService.js";
+import crypto from "crypto";
+import bcrypt from "bcrypt";
+
+const SALT_ROUNDS = 10;
+
+// GET /users
+export const listarUsuarios = async (req: Request, res: Response) => {
   try {
-    const { token } = req.query;
-    if (!token || typeof token !== "string") {
-      return res.status(400).json({ error: "Token inválido" });
-    }
-    const user = await userRepository.findOne({ where: { confirmationToken: token } });
-    if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
-    user.isConfirmed = true;
-  user.confirmationToken = "";
-    await userRepository.save(user);
-    res.status(200).json({ mensaje: "Usuario confirmado correctamente" });
+    const users = await userRepository.find();
+    res.json(users);
   } catch (error) {
     res.status(500).json({ error: "Error interno del servidor" });
   }
 };
 
-import type { Request, Response } from "express";
-import { userRepository, credentialRepository, appointmentRepository } from "../repositories/indexRepository.js";
-import { Credential } from "../entities/CredentialEntity.js";
-import { sendConfirmationEmail } from "../services/emailService.js";
-import crypto from "crypto";
-
-// GET /user/:id
+// GET /users/:id
 export const obtenerUsuarioPorId = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
@@ -50,24 +44,23 @@ export const obtenerUsuarioPorId = async (req: Request, res: Response) => {
   }
 };
 
-// POST /user/register
+// POST /users/register
 export const crearUsuario = async (req: Request, res: Response) => {
   try {
     const { name, email, birthdate, nDni, username, password } = req.body;
     if (!name || !email || !birthdate || !nDni || !username || !password) {
       return res.status(400).json({ error: "Faltan datos obligatorios" });
     }
-  // Validar usuario único por email y username
-  const existsEmail = await userRepository.findOne({ where: { email } });
-  if (existsEmail) return res.status(400).json({ error: "El email ya está registrado" });
-  const existsUsername = await credentialRepository.findOne({ where: { username } });
-  if (existsUsername) return res.status(400).json({ error: "El nombre de usuario ya está registrado" });
-    // Crear credencial
-    const cred = credentialRepository.create({ username, password });
+    const existsEmail = await userRepository.findOne({ where: { email } });
+    if (existsEmail) return res.status(400).json({ error: "El email ya está registrado" });
+    const existsUsername = await credentialRepository.findOne({ where: { username } });
+    if (existsUsername) return res.status(400).json({ error: "El nombre de usuario ya está registrado" });
+
+    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+    const cred = credentialRepository.create({ username, password: hashedPassword });
     await credentialRepository.save(cred);
-    // Generar token de confirmación
+
     const confirmationToken = crypto.randomBytes(32).toString("hex");
-    // Crear usuario
     const user = userRepository.create({
       name,
       email,
@@ -78,7 +71,7 @@ export const crearUsuario = async (req: Request, res: Response) => {
       isConfirmed: false
     });
     await userRepository.save(user);
-    // Enviar email de confirmación
+
     try {
       await sendConfirmationEmail(user.email, confirmationToken);
     } catch (mailError) {
@@ -95,8 +88,10 @@ export const loginUsuario = async (req: Request, res: Response) => {
   try {
     const { username, password } = req.body;
     if (!username || !password) return res.status(400).json({ error: "Faltan datos" });
-    const cred = await credentialRepository.findOne({ where: { username, password } });
+    const cred = await credentialRepository.findOne({ where: { username } });
     if (!cred) return res.status(400).json({ error: "Credenciales incorrectas" });
+    const passwordMatch = await bcrypt.compare(password, cred.password);
+    if (!passwordMatch) return res.status(400).json({ error: "Credenciales incorrectas" });
     const user = await userRepository.findOne({ where: { credential: cred } });
     if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
     res.status(200).json({
@@ -114,11 +109,19 @@ export const loginUsuario = async (req: Request, res: Response) => {
   }
 };
 
-// GET /users (opcional, para listar todos)
-export const listarUsuarios = async (req: Request, res: Response) => {
+// GET /users/confirm?token=...
+export const confirmarUsuario = async (req: Request, res: Response) => {
   try {
-    const users = await userRepository.find();
-    res.json(users);
+    const { token } = req.query;
+    if (!token || typeof token !== "string") {
+      return res.status(400).json({ error: "Token inválido" });
+    }
+    const user = await userRepository.findOne({ where: { confirmationToken: token } });
+    if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
+    user.isConfirmed = true;
+    user.confirmationToken = "";
+    await userRepository.save(user);
+    res.status(200).json({ mensaje: "Usuario confirmado correctamente" });
   } catch (error) {
     res.status(500).json({ error: "Error interno del servidor" });
   }

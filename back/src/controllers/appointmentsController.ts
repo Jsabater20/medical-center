@@ -55,13 +55,11 @@ export const crearTurno = async (req: Request, res: Response) => {
     const overlap = await appointmentRepository.findOne({ where: { user: { id: userId }, date, time, status: "active" } });
     if (overlap) return res.status(400).json({ error: "Ya existe un turno para este usuario en ese horario" });
 
-    // Si la fecha es sábado, crear el turno como cancelado automáticamente
     const fechaObj = new Date(date);
-    let status = "active";
-    if (fechaObj.getDay() === 6) {
-      status = "cancelled";
+    if (fechaObj.getDay() === 0 || fechaObj.getDay() === 6) {
+      return res.status(400).json({ error: "No se pueden solicitar turnos los sábados ni domingos." });
     }
-    const turno = appointmentRepository.create({ date, time, user, status, especialidad });
+    const turno = appointmentRepository.create({ date, time, user, status: "active", especialidad });
     await appointmentRepository.save(turno);
     res.status(201).json(turno);
   } catch (error) {
@@ -73,7 +71,6 @@ export const crearTurno = async (req: Request, res: Response) => {
 export const listarTurnos = async (req: Request, res: Response) => {
   try {
     const turnos = await appointmentRepository.find({ relations: ["user"] });
-    if (!turnos.length) return res.status(404).json({ error: "No se encontraron turnos" });
     res.status(200).json(turnos);
   } catch (error) {
     res.status(500).json({ error: "Error interno del servidor" });

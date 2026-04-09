@@ -16,7 +16,7 @@ const TurnsList = ({ isLoggedIn, user }) => {
       setLoading(true);
       setError("");
       try {
-        const { data } = await axios.get(`http://localhost:3001/api/appointments?userId=${user.id}`);
+        const { data } = await axios.get(`${import.meta.env.VITE_API_URL}/api/appointments?userId=${user.id}`);
         let adaptados = Array.isArray(data) ? data.map(ap => ({
           id: ap.id,
           fecha: ap.date,
@@ -37,7 +37,7 @@ const TurnsList = ({ isLoggedIn, user }) => {
 
   const handleCancel = async (id) => {
     try {
-      await axios.put('http://localhost:3001/api/appointments/cancel', { id });
+      await axios.put(`${import.meta.env.VITE_API_URL}/api/appointments/cancel`, { id });
       setTurnos(prev => prev.map(x => x.id === id ? { ...x, estado: 'cancelled' } : x));
     } catch {
       alert('No se pudo cancelar');
